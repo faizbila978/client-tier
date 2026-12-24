@@ -1,90 +1,123 @@
 package controller;
 
-import java.awt.Desktop;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.io.File;
 import java.net.URI;
-import java.net.URISyntaxException;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JFileChooser;
-import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
-import javax.swing.SwingWorker;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
-import api.DellthaTaniApiClient;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import api.ApiConfig;
 import api.WebSocketClientHandler;
-import model.DashboardSummary;
-import model.KategoriProduk;
-import model.Pemasok;
-import model.ProdukTani;
-import model.RekapStok;
-import model.Satuan;
-import util.LaporanPdfExporter;
-import view.LaporanStokPanel;
 import view.MainFrame;
-import view.StokProdukDialog;
-import view.StokSaatIniPanel;
-import worker.dashboard.LoadDashboardWorker;
-import worker.laporan.LoadLaporanStokWorker;
-import worker.stok.DeleteProdukWorker;
-import worker.stok.LoadStokSaatIniWorker;
-import worker.stok.SaveProdukWorker;
-import worker.stok.UpdateProdukWorker;
 
 public class MainController {
-
-    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
     private final MainFrame frame;
-    private final DellthaTaniApiClient apiClient = new DellthaTaniApiClient();
-    private WebSocketClientHandler wsClient;
+    private final DashboardController dashboardController;
+    private final ProdukController produkController;
+    private final KategoriController kategoriController;
+    private final SatuanController satuanController;
+    private final BarangKeluarController barangKeluarController;
 
-    private List<KategoriProduk> allKategori = new ArrayList<>();
-    private List<Satuan> allSatuan = new ArrayList<>();
-    private List<Pemasok> allPemasok = new ArrayList<>();
-    private List<ProdukTani> allStokSaatIni = new ArrayList<>();
-    private List<ProdukTani> displayedStokSaatIni = new ArrayList<>();
-    private boolean updatingKategoriCombo = false;
+    private WebSocketClientHandler wsClient;
 
     public MainController(MainFrame frame) {
         this.frame = frame;
-        setupNavigationListeners();
-        setupStokSaatIniListeners();
-        setupLaporanStokListeners();
-        setupWebSocket();
 
-        loadDashboardData();
+        this.dashboardController = new DashboardController(frame);
+        this.produkController = new ProdukController(frame, () -> {
+            dashboardController.loadDashboard();
+        });
+        this.kategoriController = new KategoriController(frame, () -> {
+            produkController.reloadReferences();
+        });
+        this.satuanController = new SatuanController(frame, () -> {
+            produkController.reloadReferences();
+        });
+        this.barangKeluarController = new BarangKeluarController(frame, () -> {
+            produkController.loadAllProduk(true);
+            dashboardController.loadDashboard();
+        });
+
+        setupWindowCleanup();
+        setupWebSocket();
+        loadInitialData();
+    }
+
+    private void loadInitialData() {
+        dashboardController.loadDashboard();
+        produkController.reloadReferences();
+        produkController.loadAllProduk(true);
+        kategoriController.loadAllKategori(true);
+        satuanController.loadAllSatuan(true);
+        barangKeluarController.loadData(true);
     }
 
     private void setupWebSocket() {
         try {
-            URI uri = new URI("ws://localhost:3000");
+            URI uri = new URI(ApiConfig.getWebSocketUrl());
             wsClient = new WebSocketClientHandler(
                     uri,
-                    message -> {
-                        System.out.println("Received real-time update: " + message);
-                        handleWebSocketMessage(message);
-                    },
+                    this::handleRealtimeMessage,
                     connected -> SwingUtilities.invokeLater(() -> frame.setWebSocketConnected(connected)));
             wsClient.connect();
-        } catch (URISyntaxException e) {
-            JOptionPane.showMessageDialog(frame,
-                    "Failed to connect to real-time server: " + e.getMessage(),
-                    "Error", JOptionPane.ERROR_MESSAGE);
+        } catch (Exception e) {
+            System.err.println("WebSocket init error: " + e.getMessage());
+            frame.setWebSocketConnected(false);
+        }
+    }
+
+    private void handleRealtimeMessage(String rawMessage) {
+        System.out.println("Realtime WebSocket message: " + rawMessage);
+        String event = "";
+        try {
+            JsonObject obj = JsonParser.parseString(rawMessage).getAsJsonObject();
+            if (obj.has("event") && !obj.get("event").isJsonNull()) {
+                event = obj.get("event").getAsString();
+            }
+        } catch (Exception ignored) {
         }
 
+        final String evt = event;
+        SwingUtilities.invokeLater(() -> {
+            switch (evt) {
+                case "connected" -> frame.setWebSocketConnected(true);
+                case "produk_updated" -> {
+                    produkController.loadAllProduk(true);
+                    barangKeluarController.loadData(true);
+                    dashboardController.loadDashboard();
+                }
+                case "kategori_updated" -> {
+                    kategoriController.loadAllKategori(true);
+                    produkController.reloadReferences();
+                }
+                case "satuan_updated" -> {
+                    satuanController.loadAllSatuan(true);
+                    produkController.reloadReferences();
+                }
+                case "barang_keluar_updated" -> {
+                    barangKeluarController.loadData(true);
+                    produkController.loadAllProduk(true);
+                    dashboardController.loadDashboard();
+                }
+                case "pemasok_updated", "barang_masuk_updated" -> {
+                    produkController.reloadReferences();
+                    produkController.loadAllProduk(true);
+                    dashboardController.loadDashboard();
+                }
+                default -> {
+                    // Fallback sinkronisasi penuh
+                    produkController.loadAllProduk(true);
+                    barangKeluarController.loadData(true);
+                    dashboardController.loadDashboard();
+                }
+            }
+        });
+    }
+
+    private void setupWindowCleanup() {
         frame.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
@@ -94,6 +127,7 @@ public class MainController {
             }
         });
     }
+<<<<<<< HEAD
 
     private void handleWebSocketMessage(String message) {
         SwingUtilities.invokeLater(this::refreshActiveView);
@@ -389,4 +423,6 @@ public class MainController {
                     "Error Ekspor PDF", JOptionPane.ERROR_MESSAGE);
         }
     }
+=======
+>>>>>>> 965cb428fd6d7457c5dc5769abdc5fa2645e6626
 }

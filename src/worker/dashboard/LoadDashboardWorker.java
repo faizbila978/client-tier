@@ -1,33 +1,43 @@
 package worker.dashboard;
 
-import javax.swing.JOptionPane;
+import java.util.function.Consumer;
+
 import javax.swing.SwingWorker;
 
-import api.DellthaTaniApiClient;
+import api.DashboardApiClient;
 import model.DashboardSummary;
 import view.MainFrame;
 
 public class LoadDashboardWorker extends SwingWorker<DashboardSummary, Void> {
     private final MainFrame frame;
-    private final DellthaTaniApiClient apiClient;
+    private final DashboardApiClient apiClient;
+    private final Consumer<DashboardSummary> onSuccess;
 
-    public LoadDashboardWorker(MainFrame frame, DellthaTaniApiClient apiClient) {
+    public LoadDashboardWorker(
+            MainFrame frame,
+            DashboardApiClient apiClient,
+            Consumer<DashboardSummary> onSuccess) {
         this.frame = frame;
         this.apiClient = apiClient;
-        frame.setLoadingState(true, "Memuat data dashboard...");
+        this.onSuccess = onSuccess;
+        frame.setBusyStatus("Memuat ringkasan dashboard...");
     }
 
     @Override
     protected DashboardSummary doInBackground() throws Exception {
-        return apiClient.getDashboardSummary();
+        return apiClient.getSummary();
     }
 
     @Override
     protected void done() {
-        frame.setLoadingState(false, "");
         try {
-            get();
+            DashboardSummary summary = get();
+            frame.setIdleStatus("Ready");
+            if (onSuccess != null) {
+                onSuccess.accept(summary);
+            }
         } catch (Exception e) {
+<<<<<<< HEAD
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             cause.printStackTrace();
             String detail = cause.getMessage() != null && !cause.getMessage().isBlank()
@@ -39,3 +49,14 @@ public class LoadDashboardWorker extends SwingWorker<DashboardSummary, Void> {
         }
     }
 }
+=======
+            frame.setIdleStatus("Gagal memuat dashboard");
+            System.err.println("Dashboard load error: " + unwrapMessage(e));
+        }
+    }
+
+    private String unwrapMessage(Throwable e) {
+        return e.getCause() != null ? e.getCause().getMessage() : e.getMessage();
+    }
+}
+>>>>>>> 965cb428fd6d7457c5dc5769abdc5fa2645e6626

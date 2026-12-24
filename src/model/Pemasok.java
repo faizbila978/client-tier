@@ -4,31 +4,29 @@ import com.google.gson.annotations.SerializedName;
 
 public class Pemasok {
     private int id;
+
     @SerializedName("kode_pemasok")
     private String kodePemasok;
+
     @SerializedName("nama_pemasok")
     private String namaPemasok;
+
     @SerializedName("kontak_person")
     private String kontakPerson;
+
     @SerializedName("no_telepon")
     private String noTelepon;
+
     private String email;
     private String alamat;
-    private boolean active;
+    private boolean active = true;
 
     public Pemasok() {
     }
 
-    public Pemasok(int id, String kodePemasok, String namaPemasok, String kontakPerson,
-            String noTelepon, String email, String alamat, boolean active) {
+    public Pemasok(int id, String namaPemasok) {
         this.id = id;
-        this.kodePemasok = kodePemasok;
         this.namaPemasok = namaPemasok;
-        this.kontakPerson = kontakPerson;
-        this.noTelepon = noTelepon;
-        this.email = email;
-        this.alamat = alamat;
-        this.active = active;
     }
 
     public int getId() {
@@ -97,6 +95,6 @@ public class Pemasok {
 
     @Override
     public String toString() {
-        return namaPemasok;
+        return namaPemasok != null ? namaPemasok : "";
     }
 }

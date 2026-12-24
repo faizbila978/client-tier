@@ -5,20 +5,22 @@ import java.util.List;
 
 import javax.swing.table.AbstractTableModel;
 
-import model.TransaksiTerbaru;
+import model.DashboardSummary.TransaksiTerbaru;
 
 public class TransaksiTerbaruTableModel extends AbstractTableModel {
-    private List<TransaksiTerbaru> data = new ArrayList<>();
-    private final String[] columnNames = { "Tanggal", "No. Transaksi", "Jenis", "Produk", "Jumlah" };
+    private List<TransaksiTerbaru> list = new ArrayList<>();
+    private final String[] columnNames = {
+            "Tanggal", "No. Transaksi", "Jenis", "Produk", "Jumlah"
+    };
 
-    public void setData(List<TransaksiTerbaru> data) {
-        this.data = data != null ? data : new ArrayList<>();
+    public void setTransaksiList(List<TransaksiTerbaru> list) {
+        this.list = list != null ? list : new ArrayList<>();
         fireTableDataChanged();
     }
 
     @Override
     public int getRowCount() {
-        return data.size();
+        return list.size();
     }
 
     @Override
@@ -33,14 +35,14 @@ public class TransaksiTerbaruTableModel extends AbstractTableModel {
 
     @Override
     public Object getValueAt(int rowIndex, int columnIndex) {
-        TransaksiTerbaru row = data.get(rowIndex);
+        TransaksiTerbaru t = list.get(rowIndex);
         return switch (columnIndex) {
-            case 0 -> row.getTanggal();
-            case 1 -> row.getNoTransaksi();
-            case 2 -> row.getJenis();
-            case 3 -> row.getNamaProduk();
-            case 4 -> row.getJumlahFormatted();
-            default -> "";
+            case 0 -> t.getTanggal();
+            case 1 -> t.getNoTransaksi();
+            case 2 -> t.getJenis();
+            case 3 -> t.getProduk();
+            case 4 -> t.getJumlah();
+            default -> null;
         };
     }
 }

@@ -4,6 +4,7 @@ import com.google.gson.annotations.SerializedName;
 
 public class Satuan {
     private int id;
+
     @SerializedName("nama_satuan")
     private String namaSatuan;
 
@@ -33,6 +34,6 @@ public class Satuan {
 
     @Override
     public String toString() {
-        return namaSatuan;
+        return namaSatuan != null ? namaSatuan : "";
     }
 }

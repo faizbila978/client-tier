@@ -8,25 +8,23 @@ import org.java_websocket.handshake.ServerHandshake;
 
 public class WebSocketClientHandler extends WebSocketClient {
     private final Consumer<String> messageHandler;
-    private final Consumer<Boolean> connectionStatusHandler;
-    private volatile boolean manualClose = false;
+    private final Consumer<Boolean> statusHandler;
+    private volatile boolean shuttingDown = false;
 
-    public WebSocketClientHandler(URI serverUri, Consumer<String> messageHandler) {
-        this(serverUri, messageHandler, null);
-    }
-
-    public WebSocketClientHandler(URI serverUri, Consumer<String> messageHandler,
-            Consumer<Boolean> connectionStatusHandler) {
+    public WebSocketClientHandler(
+            URI serverUri,
+            Consumer<String> messageHandler,
+            Consumer<Boolean> statusHandler) {
         super(serverUri);
         this.messageHandler = messageHandler;
-        this.connectionStatusHandler = connectionStatusHandler;
+        this.statusHandler = statusHandler;
     }
 
     @Override
     public void onOpen(ServerHandshake handshakedata) {
-        System.out.println("WebSocket connected");
-        if (connectionStatusHandler != null) {
-            connectionStatusHandler.accept(true);
+        System.out.println("WebSocket connected to " + getURI());
+        if (statusHandler != null) {
+            statusHandler.accept(true);
         }
     }
 
@@ -40,36 +38,33 @@ public class WebSocketClientHandler extends WebSocketClient {
     @Override
     public void onClose(int code, String reason, boolean remote) {
         System.out.println("WebSocket closed: " + reason);
-        if (connectionStatusHandler != null) {
-            connectionStatusHandler.accept(false);
+        if (statusHandler != null) {
+            statusHandler.accept(false);
         }
-        if (manualClose) {
-            return;
-        }
-        Thread reconnectThread = new Thread(() -> {
-            try {
-                Thread.sleep(5000);
-                if (!manualClose) {
-                    reconnect();
+        if (!shuttingDown) {
+            Thread reconnectThread = new Thread(() -> {
+                try {
+                    Thread.sleep(4000);
+                    if (!shuttingDown) {
+                        reconnect();
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (Exception ignored) {
                 }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        }, "ws-reconnect");
-        reconnectThread.setDaemon(true);
-        reconnectThread.start();
+            }, "ws-reconnect-thread");
+            reconnectThread.setDaemon(true);
+            reconnectThread.start();
+        }
     }
 
     @Override
     public void onError(Exception ex) {
         System.err.println("WebSocket error: " + ex.getMessage());
-        if (connectionStatusHandler != null) {
-            connectionStatusHandler.accept(false);
-        }
     }
 
     public void shutdown() {
-        manualClose = true;
+        shuttingDown = true;
         close();
     }
 }
