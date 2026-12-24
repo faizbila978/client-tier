@@ -48,6 +48,11 @@ public class ProdukTani {
         this.statusStok = statusStok;
     }
 
+    @Override
+    public String toString() {
+        return kodeBarang + " - " + namaBarang;
+    }
+
     public int getId() {
         return id;
     }

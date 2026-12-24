@@ -101,6 +101,7 @@ public class MainController {
 
     private void refreshActiveView() {
         switch (frame.getActiveMenu()) {
+            case MainFrame.MENU_DATA_PEMASOK -> frame.getPemasokPanel().muat();
             case MainFrame.MENU_DASHBOARD -> loadDashboardData();
             case MainFrame.MENU_STOK_SAAT_INI -> loadStokSaatIniData();
             case MainFrame.MENU_LAPORAN_STOK -> loadLaporanStokData();
@@ -118,6 +119,8 @@ public class MainController {
                     case MainFrame.MENU_DASHBOARD -> loadDashboardData();
                     case MainFrame.MENU_STOK_SAAT_INI -> loadStokSaatIniData();
                     case MainFrame.MENU_LAPORAN_STOK -> loadLaporanStokData();
+                    case MainFrame.MENU_DATA_PEMASOK -> frame.getPemasokPanel().muat();
+                    case MainFrame.MENU_BARANG_MASUK -> frame.getBarangMasukPanel().muat();
                     default -> {
                     }
                 }

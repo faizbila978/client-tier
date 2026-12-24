@@ -29,8 +29,12 @@ public class LoadDashboardWorker extends SwingWorker<DashboardSummary, Void> {
             get();
         } catch (Exception e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
+            cause.printStackTrace();
+            String detail = cause.getMessage() != null && !cause.getMessage().isBlank()
+                    ? cause.getMessage()
+                    : cause.toString();
             JOptionPane.showMessageDialog(frame,
-                    "Gagal memuat data dashboard dari server:\n" + cause.getMessage(),
+                    "Gagal memuat data dashboard dari server:\n" + detail,
                     "Error Koneksi API", JOptionPane.ERROR_MESSAGE);
         }
     }

@@ -22,7 +22,7 @@ import model.RekapStok;
 import model.Satuan;
 
 public class DellthaTaniApiClient {
-    private static final String BASE_URL = "http://localhost/application-tier-delltha-tani/public";
+    private static final String BASE_URL = "http://localhost/aplication-tier/public";
 
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
@@ -108,9 +108,23 @@ public class DellthaTaniApiClient {
         return body;
     }
 
-    private <T> T sendGet(String path, Type responseType) throws Exception {
+    public void kirim(String method, String path, Object body) throws Exception {
+        String normalizedPath = path.startsWith("/") ? path : "/" + path;
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(BASE_URL + path))
+                .uri(URI.create(BASE_URL + normalizedPath))
+                .timeout(Duration.ofSeconds(5))
+                .header("Content-Type", "application/json")
+                .method(method, body == null
+                        ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
+                .build();
+        handleWriteResponse(client.send(request, HttpResponse.BodyHandlers.ofString()));
+    }
+
+    private <T> T sendGet(String path, Type responseType) throws Exception {
+        String normalizedPath = path.startsWith("/") ? path : "/" + path;
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(BASE_URL + normalizedPath))
                 .timeout(Duration.ofSeconds(5))
                 .GET()
                 .build();

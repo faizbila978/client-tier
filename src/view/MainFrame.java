@@ -37,6 +37,9 @@ public class MainFrame extends JFrame {
     private final StokSaatIniPanel stokSaatIniPanel = new StokSaatIniPanel();
     private final LaporanStokPanel laporanStokPanel = new LaporanStokPanel();
 
+    private final PemasokPanel pemasokPanel = new PemasokPanel();
+    private final BarangMasukPanel barangMasukPanel = new BarangMasukPanel();
+
     private String activeMenu = MENU_DASHBOARD;
 
     public MainFrame() {
@@ -53,9 +56,9 @@ public class MainFrame extends JFrame {
 
         contentPanel.setBackground(UiStyleHelper.BG_PAGE);
         contentPanel.add(dashboardPanel, MENU_DASHBOARD);
-        contentPanel.add(new PlaceholderPanel("Data Pemasok"), MENU_DATA_PEMASOK);
+        contentPanel.add(pemasokPanel, MENU_DATA_PEMASOK);
         contentPanel.add(new PlaceholderPanel("Data Produk"), MENU_DATA_PRODUK);
-        contentPanel.add(new PlaceholderPanel("Barang Masuk"), MENU_BARANG_MASUK);
+        contentPanel.add(barangMasukPanel, MENU_BARANG_MASUK);
         contentPanel.add(new PlaceholderPanel("Barang Keluar"), MENU_BARANG_KELUAR);
         contentPanel.add(stokSaatIniPanel, MENU_STOK_SAAT_INI);
         contentPanel.add(laporanStokPanel, MENU_LAPORAN_STOK);
@@ -144,6 +147,14 @@ public class MainFrame extends JFrame {
 
     public Map<String, JButton> getNavButtons() {
         return navButtons;
+    }
+
+    public PemasokPanel getPemasokPanel() {
+        return pemasokPanel;
+    }
+
+    public BarangMasukPanel getBarangMasukPanel() {
+        return barangMasukPanel;
     }
 
     public DashboardPanel getDashboardPanel() {
